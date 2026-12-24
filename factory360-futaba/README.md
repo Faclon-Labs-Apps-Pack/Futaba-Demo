@@ -100,6 +100,17 @@ Without TimescaleDB the migration `002_timescale.sql` logs a notice and continue
 
 ---
 
+## 2b. Static (CSR-only) build – no backend
+
+`npm run build` (repo root) builds the React app in **standalone mode** into `dist/`. It needs no backend or database:
+the simulated dataset is generated in the browser and every `/api` request is answered in the browser by `apps/web/src/local/`,
+which reuses the services' own view builders, so screens match the full stack. Sign in with the demo accounts below.
+
+* Use it for static hosting (nginx/CDN, "CSR" deploys): install `npm install`, build `npm run build`, serve `dist/`.
+* Changes users make (inspections, logbook entries, machine names, limits) are saved in that browser's localStorage only;
+  they are not shared between users. Clearing site data resets the demo.
+* Preview locally with `npm run dev:standalone`. `npm run build:web`, Docker and Kubernetes still build the networked app.
+
 ## 3. Deploy with Docker Compose (single VM)
 
 ```bash

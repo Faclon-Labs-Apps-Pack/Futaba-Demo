@@ -12,8 +12,9 @@
     "dev:web": "npm run dev -w @f360/web",
     "dev": "node scripts/dev-all.mjs",
     "build:web": "npm run build -w @f360/web",
-    "build": "npm run build:web && node -e \"const fs=require('fs');fs.rmSync('dist',{recursive:true,force:true});fs.cpSync('apps/web/dist','dist',{recursive:true})\"",
+    "build": "npm run build -w @f360/web -- --mode standalone && node -e \"const fs=require('fs');fs.rmSync('dist',{recursive:true,force:true});fs.cpSync('apps/web/dist','dist',{recursive:true})\"",
     "preview": "npm run preview -w @f360/web",
+    "dev:standalone": "npm run dev -w @f360/web -- --mode standalone",
     "start": "node scripts/start.mjs",
     "test": "node --test packages/shared/test/*.test.js"
   }
