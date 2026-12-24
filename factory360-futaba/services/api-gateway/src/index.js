@@ -43,4 +43,4 @@ for (const [name, target] of Object.entries(TARGETS)) {
 }
 app.use('/api', (req, res) => res.status(404).json({ error: 'unknown API route' }));
 const port = +env('PORT', 8080);
-app.listen(port, () => console.log(`api-gateway listening on :${port}`));
+app.listen(port, env('HOST'), () => console.log(`api-gateway listening on ${env('HOST') || '*'}:${port}`));

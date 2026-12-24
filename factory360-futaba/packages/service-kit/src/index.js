@@ -43,7 +43,7 @@ export function createService({ name, port }) {
     listen() {
       app.use((req, res) => res.status(404).json({ error: 'not found' }));
       app.use((err, req, res, next) => { console.error(JSON.stringify({ svc: name, level: 'error', p: req.path, err: err.message, stack: err.stack?.split('\n').slice(0, 3).join(' | ') })); res.status(err.status || 500).json({ error: err.expose ? err.message : 'internal error', detail: err.expose ? undefined : err.message }); });
-      app.listen(port, () => console.log(`${name} listening on :${port}`));
+      app.listen(port, env('HOST'), () => console.log(`${name} listening on ${env('HOST') || '*'}:${port}`));
     },
   };
 }

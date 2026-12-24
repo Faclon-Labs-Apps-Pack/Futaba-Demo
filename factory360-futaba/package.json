@@ -14,6 +14,7 @@
     "build:web": "npm run build -w @f360/web",
     "build": "npm run build:web && node -e \"const fs=require('fs');fs.rmSync('dist',{recursive:true,force:true});fs.cpSync('apps/web/dist','dist',{recursive:true})\"",
     "preview": "npm run preview -w @f360/web",
+    "start": "node scripts/start.mjs",
     "test": "node --test packages/shared/test/*.test.js"
   }
 }
