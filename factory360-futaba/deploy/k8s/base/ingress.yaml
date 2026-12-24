@@ -1,0 +1,16 @@
+# Requires an ingress controller (ingress-nginx shown). Set your host and TLS secret (cert-manager recommended).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: factory360
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
+    # cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: nginx
+  # tls: [{ hosts: [factory360.example.com], secretName: factory360-tls }]
+  rules:
+    - host: factory360.example.com
+      http:
+        paths:
+          - { path: /, pathType: Prefix, backend: { service: { name: web, port: { number: 80 } } } }

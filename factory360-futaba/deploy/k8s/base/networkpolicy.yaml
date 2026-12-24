@@ -1,0 +1,7 @@
+# Only the web tier and services inside the namespace may reach the API gateway and services; only services reach the DB.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: db-from-services-only }
+spec:
+  podSelector: { matchLabels: { app.kubernetes.io/name: timescaledb } }
+  ingress: [{ from: [{ podSelector: { matchLabels: { app.kubernetes.io/part-of: factory360 } } }, { podSelector: { matchLabels: { job-name: f360-seed } } }] }]

@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: f360-config }
+data:
+  TZ: Asia/Kolkata
+  AUTH_URL: http://auth-service:4001
+  MASTER_URL: http://master-data-service:4002
+  PRODUCTION_URL: http://production-service:4003
+  QUALITY_URL: http://quality-service:4004
+  LOGBOOK_URL: http://logbook-service:4005
+  WELD_URL: http://weld-service:4006
+  INSIGHTS_URL: http://insights-service:4007
+  MIGRATIONS_DIR: /app/db/migrations
+  DB_POOL_MAX: "5"

@@ -1,0 +1,8 @@
+{
+  "name": "@f360/auth-service",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node src/index.js", "dev": "node --watch src/index.js" },
+  "dependencies": { "@f360/service-kit": "1.0.0", "@f360/shared": "1.0.0", "bcryptjs": "^2.4.3", "jsonwebtoken": "^9.0.2" }
+}

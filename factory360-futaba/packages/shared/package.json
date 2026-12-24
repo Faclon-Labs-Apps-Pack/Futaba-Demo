@@ -1,0 +1,16 @@
+{
+  "name": "@f360/shared",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./generate": "./src/generate.js",
+    "./calc": "./src/calc.js",
+    "./schema": "./src/schema.js",
+    "./schema-and-master": "./src/schema-and-master.js",
+    "./logbook": "./src/logbook.js",
+    "./roles": "./src/roles.js"
+  }
+}

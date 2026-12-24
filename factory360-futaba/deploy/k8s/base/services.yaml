@@ -1,0 +1,238 @@
+
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: auth-service, labels: { app.kubernetes.io/name: auth-service, app.kubernetes.io/part-of: factory360 } }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app.kubernetes.io/name: auth-service } }
+  template:
+    metadata: { labels: { app.kubernetes.io/name: auth-service, app.kubernetes.io/part-of: factory360 } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 1000 }
+      containers:
+        - name: auth-service
+          image: factory360/auth-service
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 4001, name: http }]
+          env: [{ name: PORT, value: "4001" }]
+          envFrom: [{ configMapRef: { name: f360-config } }, { secretRef: { name: f360-secrets } }]
+          readinessProbe: { httpGet: { path: /readyz, port: http }, initialDelaySeconds: 5, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, initialDelaySeconds: 30, periodSeconds: 20 }
+          resources: { requests: { cpu: 100m, memory: 128Mi }, limits: { cpu: "500m", memory: 256Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: auth-service, labels: { app.kubernetes.io/name: auth-service } }
+spec:
+  selector: { app.kubernetes.io/name: auth-service }
+  ports: [{ port: 4001, targetPort: http, name: http }]
+# Factory360 microservices (Deployment + ClusterIP Service each)
+---
+# Stateless over PostgreSQL; scale freely.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: master-data-service, labels: { app.kubernetes.io/name: master-data-service, app.kubernetes.io/part-of: factory360 } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app.kubernetes.io/name: master-data-service } }
+  template:
+    metadata: { labels: { app.kubernetes.io/name: master-data-service, app.kubernetes.io/part-of: factory360 } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 1000 }
+      containers:
+        - name: master-data-service
+          image: factory360/master-data-service
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 4002, name: http }]
+          env: [{ name: PORT, value: "4002" }]
+          envFrom: [{ configMapRef: { name: f360-config } }, { secretRef: { name: f360-secrets } }]
+          readinessProbe: { httpGet: { path: /readyz, port: http }, initialDelaySeconds: 5, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, initialDelaySeconds: 30, periodSeconds: 20 }
+          resources: { requests: { cpu: 100m, memory: 128Mi }, limits: { cpu: "500m", memory: 256Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: master-data-service, labels: { app.kubernetes.io/name: master-data-service } }
+spec:
+  selector: { app.kubernetes.io/name: master-data-service }
+  ports: [{ port: 4002, targetPort: http, name: http }]
+# Factory360 microservices (Deployment + ClusterIP Service each)
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: production-service, labels: { app.kubernetes.io/name: production-service, app.kubernetes.io/part-of: factory360 } }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app.kubernetes.io/name: production-service } }
+  template:
+    metadata: { labels: { app.kubernetes.io/name: production-service, app.kubernetes.io/part-of: factory360 } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 1000 }
+      containers:
+        - name: production-service
+          image: factory360/production-service
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 4003, name: http }]
+          env: [{ name: PORT, value: "4003" }]
+          envFrom: [{ configMapRef: { name: f360-config } }, { secretRef: { name: f360-secrets } }]
+          readinessProbe: { httpGet: { path: /readyz, port: http }, initialDelaySeconds: 5, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, initialDelaySeconds: 30, periodSeconds: 20 }
+          resources: { requests: { cpu: 250m, memory: 512Mi }, limits: { cpu: "1", memory: 1Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: production-service, labels: { app.kubernetes.io/name: production-service } }
+spec:
+  selector: { app.kubernetes.io/name: production-service }
+  ports: [{ port: 4003, targetPort: http, name: http }]
+# Factory360 microservices (Deployment + ClusterIP Service each)
+---
+# Single replica: owns writes and keeps an in-memory read model (see README → scaling).
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: quality-service, labels: { app.kubernetes.io/name: quality-service, app.kubernetes.io/part-of: factory360 } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app.kubernetes.io/name: quality-service } }
+  template:
+    metadata: { labels: { app.kubernetes.io/name: quality-service, app.kubernetes.io/part-of: factory360 } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 1000 }
+      containers:
+        - name: quality-service
+          image: factory360/quality-service
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 4004, name: http }]
+          env: [{ name: PORT, value: "4004" }]
+          envFrom: [{ configMapRef: { name: f360-config } }, { secretRef: { name: f360-secrets } }]
+          readinessProbe: { httpGet: { path: /readyz, port: http }, initialDelaySeconds: 5, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, initialDelaySeconds: 30, periodSeconds: 20 }
+          resources: { requests: { cpu: 200m, memory: 384Mi }, limits: { cpu: "1", memory: 768Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: quality-service, labels: { app.kubernetes.io/name: quality-service } }
+spec:
+  selector: { app.kubernetes.io/name: quality-service }
+  ports: [{ port: 4004, targetPort: http, name: http }]
+# Factory360 microservices (Deployment + ClusterIP Service each)
+---
+# Single replica: owns writes and keeps an in-memory read model (see README → scaling).
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: logbook-service, labels: { app.kubernetes.io/name: logbook-service, app.kubernetes.io/part-of: factory360 } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app.kubernetes.io/name: logbook-service } }
+  template:
+    metadata: { labels: { app.kubernetes.io/name: logbook-service, app.kubernetes.io/part-of: factory360 } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 1000 }
+      containers:
+        - name: logbook-service
+          image: factory360/logbook-service
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 4005, name: http }]
+          env: [{ name: PORT, value: "4005" }]
+          envFrom: [{ configMapRef: { name: f360-config } }, { secretRef: { name: f360-secrets } }]
+          readinessProbe: { httpGet: { path: /readyz, port: http }, initialDelaySeconds: 5, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, initialDelaySeconds: 30, periodSeconds: 20 }
+          resources: { requests: { cpu: 100m, memory: 256Mi }, limits: { cpu: "500m", memory: 512Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: logbook-service, labels: { app.kubernetes.io/name: logbook-service } }
+spec:
+  selector: { app.kubernetes.io/name: logbook-service }
+  ports: [{ port: 4005, targetPort: http, name: http }]
+# Factory360 microservices (Deployment + ClusterIP Service each)
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: weld-service, labels: { app.kubernetes.io/name: weld-service, app.kubernetes.io/part-of: factory360 } }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app.kubernetes.io/name: weld-service } }
+  template:
+    metadata: { labels: { app.kubernetes.io/name: weld-service, app.kubernetes.io/part-of: factory360 } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 1000 }
+      containers:
+        - name: weld-service
+          image: factory360/weld-service
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 4006, name: http }]
+          env: [{ name: PORT, value: "4006" }]
+          envFrom: [{ configMapRef: { name: f360-config } }, { secretRef: { name: f360-secrets } }]
+          readinessProbe: { httpGet: { path: /readyz, port: http }, initialDelaySeconds: 5, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, initialDelaySeconds: 30, periodSeconds: 20 }
+          resources: { requests: { cpu: 150m, memory: 256Mi }, limits: { cpu: "500m", memory: 512Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: weld-service, labels: { app.kubernetes.io/name: weld-service } }
+spec:
+  selector: { app.kubernetes.io/name: weld-service }
+  ports: [{ port: 4006, targetPort: http, name: http }]
+# Factory360 microservices (Deployment + ClusterIP Service each)
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: insights-service, labels: { app.kubernetes.io/name: insights-service, app.kubernetes.io/part-of: factory360 } }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app.kubernetes.io/name: insights-service } }
+  template:
+    metadata: { labels: { app.kubernetes.io/name: insights-service, app.kubernetes.io/part-of: factory360 } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 1000 }
+      containers:
+        - name: insights-service
+          image: factory360/insights-service
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 4007, name: http }]
+          env: [{ name: PORT, value: "4007" }]
+          envFrom: [{ configMapRef: { name: f360-config } }, { secretRef: { name: f360-secrets } }]
+          readinessProbe: { httpGet: { path: /readyz, port: http }, initialDelaySeconds: 5, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, initialDelaySeconds: 30, periodSeconds: 20 }
+          resources: { requests: { cpu: 100m, memory: 128Mi }, limits: { cpu: "500m", memory: 256Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: insights-service, labels: { app.kubernetes.io/name: insights-service } }
+spec:
+  selector: { app.kubernetes.io/name: insights-service }
+  ports: [{ port: 4007, targetPort: http, name: http }]
+# Factory360 microservices (Deployment + ClusterIP Service each)
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: api-gateway, labels: { app.kubernetes.io/name: api-gateway, app.kubernetes.io/part-of: factory360 } }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app.kubernetes.io/name: api-gateway } }
+  template:
+    metadata: { labels: { app.kubernetes.io/name: api-gateway, app.kubernetes.io/part-of: factory360 } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 1000 }
+      containers:
+        - name: api-gateway
+          image: factory360/api-gateway
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8080, name: http }]
+          env: [{ name: PORT, value: "8080" }]
+          envFrom: [{ configMapRef: { name: f360-config } }, { secretRef: { name: f360-secrets } }]
+          readinessProbe: { httpGet: { path: /healthz, port: http }, initialDelaySeconds: 5, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, initialDelaySeconds: 30, periodSeconds: 20 }
+          resources: { requests: { cpu: 100m, memory: 128Mi }, limits: { cpu: "500m", memory: 256Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: api-gateway, labels: { app.kubernetes.io/name: api-gateway } }
+spec:
+  selector: { app.kubernetes.io/name: api-gateway }
+  ports: [{ port: 8080, targetPort: http, name: http }]

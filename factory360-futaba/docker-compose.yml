@@ -1,0 +1,95 @@
+# Factory360 – Futaba: full stack on one host.  cp .env.example .env && docker compose up -d --build
+# Open http://<host>:${WEB_PORT:-8088}
+name: factory360-futaba
+
+x-svc: &svc
+  build: { context: ., dockerfile: deploy/docker/Dockerfile.service }
+  restart: unless-stopped
+  environment: &env
+    DATABASE_URL: postgres://${POSTGRES_USER:-f360}:${POSTGRES_PASSWORD:-change-me-db-password}@db:5432/${POSTGRES_DB:-factory360}
+    JWT_SECRET: ${JWT_SECRET:-change-me-long-random-string-64-chars}
+    INTERNAL_TOKEN: ${INTERNAL_TOKEN:-change-me-service-to-service-token}
+    TZ: ${TZ:-Asia/Kolkata}
+    AUTH_URL: http://auth-service:4001
+    MASTER_URL: http://master-data-service:4002
+    PRODUCTION_URL: http://production-service:4003
+    QUALITY_URL: http://quality-service:4004
+    LOGBOOK_URL: http://logbook-service:4005
+    WELD_URL: http://weld-service:4006
+    INSIGHTS_URL: http://insights-service:4007
+  depends_on:
+    db: { condition: service_healthy }
+    seed-job: { condition: service_completed_successfully }
+
+services:
+  db:
+    image: timescale/timescaledb:2.17.2-pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-f360}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-db-password}
+      POSTGRES_DB: ${POSTGRES_DB:-factory360}
+      TZ: ${TZ:-Asia/Kolkata}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"], interval: 5s, timeout: 3s, retries: 30 }
+
+  seed-job:
+    build: { context: ., dockerfile: deploy/docker/Dockerfile.service, args: { SERVICE: seed-job } }
+    image: ${REGISTRY:-factory360-futaba}/seed-job:${TAG:-latest}
+    environment: { <<: *env, SEED_FORCE: "${SEED_FORCE:-false}", DEMO_PASSWORD: "${DEMO_PASSWORD:-Demo@123}", MIGRATIONS_DIR: /app/db/migrations }
+    command: ["sh", "-c", "node services/seed-job/src/migrate.js && node services/seed-job/src/seed.js"]
+    depends_on: { db: { condition: service_healthy } }
+    restart: "no"
+
+  auth-service:
+    <<: *svc
+    build: { context: ., dockerfile: deploy/docker/Dockerfile.service, args: { SERVICE: auth-service } }
+    image: ${REGISTRY:-factory360-futaba}/auth-service:${TAG:-latest}
+    environment: { <<: *env, PORT: "4001" }
+  master-data-service:
+    <<: *svc
+    build: { context: ., dockerfile: deploy/docker/Dockerfile.service, args: { SERVICE: master-data-service } }
+    image: ${REGISTRY:-factory360-futaba}/master-data-service:${TAG:-latest}
+    environment: { <<: *env, PORT: "4002" }
+  production-service:
+    <<: *svc
+    build: { context: ., dockerfile: deploy/docker/Dockerfile.service, args: { SERVICE: production-service } }
+    image: ${REGISTRY:-factory360-futaba}/production-service:${TAG:-latest}
+    environment: { <<: *env, PORT: "4003", NODE_OPTIONS: "--max-old-space-size=768" }
+  quality-service:
+    <<: *svc
+    build: { context: ., dockerfile: deploy/docker/Dockerfile.service, args: { SERVICE: quality-service } }
+    image: ${REGISTRY:-factory360-futaba}/quality-service:${TAG:-latest}
+    environment: { <<: *env, PORT: "4004" }
+  logbook-service:
+    <<: *svc
+    build: { context: ., dockerfile: deploy/docker/Dockerfile.service, args: { SERVICE: logbook-service } }
+    image: ${REGISTRY:-factory360-futaba}/logbook-service:${TAG:-latest}
+    environment: { <<: *env, PORT: "4005" }
+  weld-service:
+    <<: *svc
+    build: { context: ., dockerfile: deploy/docker/Dockerfile.service, args: { SERVICE: weld-service } }
+    image: ${REGISTRY:-factory360-futaba}/weld-service:${TAG:-latest}
+    environment: { <<: *env, PORT: "4006" }
+  insights-service:
+    <<: *svc
+    build: { context: ., dockerfile: deploy/docker/Dockerfile.service, args: { SERVICE: insights-service } }
+    image: ${REGISTRY:-factory360-futaba}/insights-service:${TAG:-latest}
+    environment: { <<: *env, PORT: "4007" }
+  api-gateway:
+    <<: *svc
+    build: { context: ., dockerfile: deploy/docker/Dockerfile.service, args: { SERVICE: api-gateway } }
+    image: ${REGISTRY:-factory360-futaba}/api-gateway:${TAG:-latest}
+    environment: { <<: *env, PORT: "8080" }
+    depends_on: [auth-service, master-data-service, production-service, quality-service, logbook-service, weld-service, insights-service]
+
+  web:
+    build: { context: ., dockerfile: deploy/docker/Dockerfile.web }
+    image: ${REGISTRY:-factory360-futaba}/web:${TAG:-latest}
+    restart: unless-stopped
+    environment: { API_UPSTREAM: http://api-gateway:8080 }
+    ports: ["${WEB_PORT:-8088}:80"]
+    depends_on: [api-gateway]
+
+volumes:
+  pgdata:

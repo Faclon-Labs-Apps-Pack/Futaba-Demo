@@ -1,0 +1,25 @@
+# syntax=docker/dockerfile:1.7
+# One image recipe for every Node.js microservice. Build with: --build-arg SERVICE=<folder under services/>
+ARG NODE_VERSION=22.12.0
+FROM node:${NODE_VERSION}-alpine AS base
+RUN apk add --no-cache tzdata
+ENV NODE_ENV=production TZ=Asia/Kolkata
+WORKDIR /app
+
+FROM base AS build
+ARG SERVICE
+COPY package.json package-lock.json ./
+COPY packages ./packages
+COPY services ./services
+COPY apps/web/package.json ./apps/web/package.json
+RUN npm ci --omit=dev --workspace=@f360/${SERVICE} --no-audit --no-fund && npm cache clean --force
+
+FROM base
+ARG SERVICE
+ENV SERVICE=${SERVICE}
+COPY --from=build --chown=node:node /app /app
+COPY --chown=node:node db ./db
+USER node
+EXPOSE 4000-4010 8080
+HEALTHCHECK --interval=20s --timeout=4s --start-period=60s --retries=5 CMD wget -qO- "http://127.0.0.1:${PORT:-8080}/healthz" >/dev/null || exit 1
+CMD ["sh", "-c", "exec node services/${SERVICE}/src/index.js"]

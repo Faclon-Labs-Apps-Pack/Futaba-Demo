@@ -1,0 +1,8 @@
+{
+  "name": "@f360/api-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node src/index.js", "dev": "node --watch src/index.js" },
+  "dependencies": { "@f360/shared": "1.0.0", "express": "^4.21.2", "express-rate-limit": "^7.5.0", "http-proxy-middleware": "^3.0.3", "jsonwebtoken": "^9.0.2" }
+}

@@ -1,0 +1,26 @@
+# kubectl apply -k deploy/k8s/base      (after creating the f360-secrets secret)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: factory360
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - timescaledb.yaml
+  - seed-job.yaml
+  - services.yaml
+  - web.yaml
+  - ingress.yaml
+  - hpa.yaml
+  - networkpolicy.yaml
+# Point images at your registry and tag (CI pushes ghcr.io/<org>/factory360-futaba/<service>:<sha>)
+images:
+  - { name: factory360/seed-job, newName: ghcr.io/your-org/factory360-futaba/seed-job, newTag: latest }
+  - { name: factory360/auth-service, newName: ghcr.io/your-org/factory360-futaba/auth-service, newTag: latest }
+  - { name: factory360/master-data-service, newName: ghcr.io/your-org/factory360-futaba/master-data-service, newTag: latest }
+  - { name: factory360/production-service, newName: ghcr.io/your-org/factory360-futaba/production-service, newTag: latest }
+  - { name: factory360/quality-service, newName: ghcr.io/your-org/factory360-futaba/quality-service, newTag: latest }
+  - { name: factory360/logbook-service, newName: ghcr.io/your-org/factory360-futaba/logbook-service, newTag: latest }
+  - { name: factory360/weld-service, newName: ghcr.io/your-org/factory360-futaba/weld-service, newTag: latest }
+  - { name: factory360/insights-service, newName: ghcr.io/your-org/factory360-futaba/insights-service, newTag: latest }
+  - { name: factory360/api-gateway, newName: ghcr.io/your-org/factory360-futaba/api-gateway, newTag: latest }
+  - { name: factory360/web, newName: ghcr.io/your-org/factory360-futaba/web, newTag: latest }

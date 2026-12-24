@@ -1,0 +1,17 @@
+{
+  "name": "factory360-futaba",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Factory360 manufacturing intelligence for Futaba Automotive – React app, Node.js microservices, PostgreSQL + TimescaleDB",
+  "engines": { "node": ">=22.12 <23", "npm": ">=10" },
+  "workspaces": ["packages/*", "services/*", "apps/*"],
+  "scripts": {
+    "migrate": "npm run migrate -w @f360/seed-job",
+    "seed": "npm run seed -w @f360/seed-job",
+    "dev:services": "node scripts/dev-services.mjs",
+    "dev:web": "npm run dev -w @f360/web",
+    "dev": "node scripts/dev-all.mjs",
+    "build:web": "npm run build -w @f360/web",
+    "test": "node --test packages/shared/test/*.test.js"
+  }
+}

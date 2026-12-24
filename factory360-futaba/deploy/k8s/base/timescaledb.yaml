@@ -1,0 +1,34 @@
+# Single-node TimescaleDB for demo/pilot. For production prefer a managed PostgreSQL with the
+# TimescaleDB extension (Timescale Cloud, Azure Database for PostgreSQL + TimescaleDB) and point DATABASE_URL at it.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: timescaledb, labels: { app.kubernetes.io/name: timescaledb } }
+spec:
+  serviceName: timescaledb
+  replicas: 1
+  selector: { matchLabels: { app.kubernetes.io/name: timescaledb } }
+  template:
+    metadata: { labels: { app.kubernetes.io/name: timescaledb } }
+    spec:
+      containers:
+        - name: timescaledb
+          image: timescale/timescaledb:2.17.2-pg16
+          ports: [{ containerPort: 5432, name: pg }]
+          env:
+            - { name: POSTGRES_USER, valueFrom: { secretKeyRef: { name: f360-secrets, key: POSTGRES_USER } } }
+            - { name: POSTGRES_PASSWORD, valueFrom: { secretKeyRef: { name: f360-secrets, key: POSTGRES_PASSWORD } } }
+            - { name: POSTGRES_DB, valueFrom: { secretKeyRef: { name: f360-secrets, key: POSTGRES_DB } } }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          readinessProbe: { exec: { command: ["sh", "-c", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"] }, periodSeconds: 5 }
+          resources: { requests: { cpu: 250m, memory: 512Mi }, limits: { cpu: "2", memory: 2Gi } }
+          volumeMounts: [{ name: data, mountPath: /var/lib/postgresql/data }]
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 20Gi } } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: timescaledb }
+spec:
+  selector: { app.kubernetes.io/name: timescaledb }
+  ports: [{ port: 5432, targetPort: pg, name: pg }]

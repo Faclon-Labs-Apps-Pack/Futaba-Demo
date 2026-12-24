@@ -1,0 +1,8 @@
+{
+  "name": "@f360/service-kit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "dependencies": { "@f360/shared": "1.0.0", "express": "^4.21.2", "pg": "^8.13.1" }
+}
